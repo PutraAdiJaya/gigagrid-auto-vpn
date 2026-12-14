@@ -9,35 +9,46 @@
 
 ## Build Steps
 
-```bash
+```powershell
 # Install frontend dependencies
 cd frontend && npm install && cd ..
 
 # Build for Windows
-wails build -platform windows/amd64
+wails build -platform windows/amd64 -clean
 
-# Output: build/bin/vpnmanager.exe
+# Output: build\bin\vpnmanager.exe
+```
+
+Or use the helper script:
+
+```powershell
+.\scripts\build-windows.ps1
 ```
 
 ## Development Mode
 
-```bash
+```powershell
 wails dev
 ```
 
 ## Running Tests
 
-```bash
+```powershell
 go test -v ./...
 ```
 
-## Restoring Git History
+## Releasing
 
-If you received this as a source archive with `vpnmanager.bundle`:
+Releases are built automatically by GitHub Actions when a version tag is pushed.
 
-```bash
-git clone vpnmanager.bundle vpn-manager
-cd vpn-manager
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-This restores the full commit history from the bundle.
+The workflow (`.github/workflows/release.yml`) will:
+1. Build `vpnmanager.exe` on `windows-latest`
+2. Package it as `vpnmanager-windows-amd64-<version>.zip`
+3. Publish a GitHub Release with the zip attached
+
+Tags that contain a hyphen (e.g. `v0.2.0-beta.1`) are published as pre-releases automatically.

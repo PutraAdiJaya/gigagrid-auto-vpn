@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.1
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build
+        run: wails build -platform windows/amd64 -clean
+
+      - name: Verify binary
+        run: |
+          if (-not (Test-Path "build\bin\vpnmanager.exe")) {
+            Write-Error "build\bin\vpnmanager.exe not found"
+            exit 1
+          }
+          $size = (Get-Item "build\bin\vpnmanager.exe").Length / 1MB
+          Write-Host "Binary size: $([math]::Round($size, 2)) MB"
+
+      - name: Create zip archive
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zipName = "vpnmanager-windows-amd64-${tag}.zip"
+          Compress-Archive -Path "build\bin\vpnmanager.exe" -DestinationPath $zipName
+          Write-Host "Created: $zipName"
+          echo "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "VPN Manager ${{ github.ref_name }}"
+          body: |
+            ## VPN Manager ${{ github.ref_name }}
+
+            Windows desktop app for managing VPN connections via the Windows RAS API.
+
+            ### Requirements
+            - Windows 10 or Windows 11
+            - WebView2 Runtime (pre-installed on Windows 11; download from [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) if needed)
+            - Administrator privileges (required to create/modify VPN profiles)
+
+            ### Installation
+            1. Download `vpnmanager-windows-amd64-${{ github.ref_name }}.zip`
+            2. Extract and run `vpnmanager.exe`
+            3. Right-click and choose **Run as administrator** if prompted
+
+            ### What's Changed
+            See [CHANGELOG](https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}) for full commit history.
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: ${{ env.ZIP_NAME }}
+          generate_release_notes: true
