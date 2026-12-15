@@ -1,5 +1,7 @@
 # VPN Manager
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A Windows desktop application for managing Windows built-in VPN connections (RAS / Settings > VPN profiles) with auto-reconnect functionality. Built with Wails v2, Go, and Svelte 5.
 
 ## Features
